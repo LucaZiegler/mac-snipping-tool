@@ -1,15 +1,23 @@
 #!/bin/bash
 # Builds "Snipping Tool.app" into ./build. "./build.sh install" also copies it to /Applications.
-# Optional: VERSION=1.2.3 sets the version, SIGN_ID="…" signs with a certificate instead of ad hoc.
+# Optional: VERSION=1.2.3 sets the version, UNIVERSAL=1 builds for Apple silicon and Intel,
+# SIGN_ID="…" signs with a certificate instead of ad hoc.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-swift build -c release
+if [ "${UNIVERSAL:-0}" = "1" ]; then
+    # Apple silicon + Intel in one binary
+    swift build -c release --arch arm64 --arch x86_64
+    BIN=".build/apple/Products/Release/SnippingTool"
+else
+    swift build -c release
+    BIN=".build/release/SnippingTool"
+fi
 
 APP="build/Snipping Tool.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp .build/release/SnippingTool "$APP/Contents/MacOS/SnippingTool"
+cp "$BIN" "$APP/Contents/MacOS/SnippingTool"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 if [ -n "${VERSION:-}" ]; then
     /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"

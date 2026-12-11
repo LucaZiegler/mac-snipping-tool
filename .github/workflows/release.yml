@@ -13,17 +13,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build app
-        run: VERSION="${GITHUB_REF_NAME#v}" ./build.sh
+        run: VERSION="${GITHUB_REF_NAME#v}" UNIVERSAL=1 ./build.sh
       - name: Package
         run: |
           cd build
           ditto -c -k --keepParent "Snipping Tool.app" Snipping-Tool.zip
+          lipo -archs "Snipping Tool.app/Contents/MacOS/SnippingTool"
           shasum -a 256 Snipping-Tool.zip | tee Snipping-Tool.zip.sha256
       - name: Release notes from CHANGELOG
         run: |
           awk -v v="${GITHUB_REF_NAME#v}" '
             $0 ~ "^## \\[" v "\\]" {found=1; next}
             found && /^## \[/ {exit}
+            found && /^\[/ {next}
             found {print}
           ' CHANGELOG.md > notes.md
           cat >> notes.md <<'NOTES'
