@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Swift version
+        run: swift --version
+      - name: Build (debug)
+        run: swift build
+      - name: Build app bundle (release)
+        run: ./build.sh
+      - name: Verify bundle
+        run: |
+          test -x "build/Snipping Tool.app/Contents/MacOS/SnippingTool"
+          codesign --verify --deep --strict "build/Snipping Tool.app"
